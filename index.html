@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MiniCRM — Lead Management</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-bg">
+    <div class="login-grid"></div>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+  </div>
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="logo-icon"><i class="fa-solid fa-circle-nodes"></i></span>
+      <span class="logo-text">Mini<strong>CRM</strong></span>
+    </div>
+    <p class="login-subtitle">Admin Access Required</p>
+    <div class="input-group">
+      <label>Username</label>
+      <div class="input-wrap">
+        <i class="fa fa-user"></i>
+        <input type="text" id="loginUser" placeholder="admin" />
+      </div>
+    </div>
+    <div class="input-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <i class="fa fa-lock"></i>
+        <input type="password" id="loginPass" placeholder="••••••••" />
+      </div>
+    </div>
+    <div id="loginError" class="login-error hidden">Invalid credentials. Try admin / admin123</div>
+    <button class="btn-login" onclick="doLogin()"><i class="fa fa-arrow-right-to-bracket"></i> Sign In</button>
+    <p class="login-hint">Default: <code>admin</code> / <code>admin123</code></p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="app hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="logo-icon"><i class="fa-solid fa-circle-nodes"></i></span>
+      <span class="logo-text">Mini<strong>CRM</strong></span>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" onclick="showView('dashboard')" id="nav-dashboard">
+        <i class="fa fa-chart-pie"></i><span>Dashboard</span>
+      </a>
+      <a class="nav-item" onclick="showView('leads')" id="nav-leads">
+        <i class="fa fa-users"></i><span>All Leads</span>
+        <span class="nav-badge" id="navBadge">0</span>
+      </a>
+      <a class="nav-item" onclick="showView('add')" id="nav-add">
+        <i class="fa fa-plus-circle"></i><span>Add Lead</span>
+      </a>
+      <a class="nav-item" onclick="showView('followups')" id="nav-followups">
+        <i class="fa fa-bell"></i><span>Follow-ups</span>
+        <span class="nav-badge urgent" id="followupBadge">0</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar"><i class="fa fa-user-shield"></i></div>
+        <div>
+          <div class="user-name">Administrator</div>
+          <div class="user-role">Super Admin</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()"><i class="fa fa-right-from-bracket"></i></button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fa fa-bars"></i></button>
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-right">
+        <div class="search-box">
+          <i class="fa fa-magnifying-glass"></i>
+          <input type="text" id="globalSearch" placeholder="Search leads..." oninput="globalSearchFn()" />
+        </div>
+        <div class="topbar-date" id="topbarDate"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div class="view" id="view-dashboard">
+      <div class="stats-row">
+        <div class="stat-card" onclick="filterAndGo('all')">
+          <div class="stat-icon" style="background:#6366f122"><i class="fa fa-users" style="color:#6366f1"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total Leads</div>
+          </div>
+        </div>
+        <div class="stat-card" onclick="filterAndGo('new')">
+          <div class="stat-icon" style="background:#06b6d422"><i class="fa fa-star" style="color:#06b6d4"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="statNew">0</div>
+            <div class="stat-label">New Leads</div>
+          </div>
+        </div>
+        <div class="stat-card" onclick="filterAndGo('contacted')">
+          <div class="stat-icon" style="background:#f59e0b22"><i class="fa fa-phone" style="color:#f59e0b"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="statContacted">0</div>
+            <div class="stat-label">Contacted</div>
+          </div>
+        </div>
+        <div class="stat-card" onclick="filterAndGo('converted')">
+          <div class="stat-icon" style="background:#10b98122"><i class="fa fa-circle-check" style="color:#10b981"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="statConverted">0</div>
+            <div class="stat-label">Converted</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h3>Lead Pipeline</h3>
+            <span class="dash-card-sub">Status breakdown</span>
+          </div>
+          <div class="pipeline-bars" id="pipelineBars"></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <h3>Source Distribution</h3>
+          </div>
+          <div class="source-list" id="sourceList"></div>
+        </div>
+        <div class="dash-card full-width">
+          <div class="dash-card-header">
+            <h3>Recent Leads</h3>
+            <a onclick="showView('leads')" class="view-all">View all <i class="fa fa-arrow-right"></i></a>
+          </div>
+          <table class="mini-table" id="recentTable">
+            <thead><tr><th>Name</th><th>Email</th><th>Source</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEADS VIEW -->
+    <div class="view hidden" id="view-leads">
+      <div class="leads-toolbar">
+        <div class="filter-group">
+          <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+          <button class="filter-btn" onclick="setFilter('new', this)">New</button>
+          <button class="filter-btn" onclick="setFilter('contacted', this)">Contacted</button>
+          <button class="filter-btn" onclick="setFilter('converted', this)">Converted</button>
+        </div>
+        <div class="toolbar-right">
+          <select id="sortSelect" onchange="renderLeads()">
+            <option value="date-desc">Newest First</option>
+            <option value="date-asc">Oldest First</option>
+            <option value="name-asc">Name A-Z</option>
+            <option value="name-desc">Name Z-A</option>
+          </select>
+          <button class="btn-export" onclick="exportCSV()"><i class="fa fa-download"></i> Export CSV</button>
+        </div>
+      </div>
+      <div class="leads-table-wrap">
+        <table class="leads-table" id="leadsTable">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"/></th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>Date Added</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leadsBody"></tbody>
+        </table>
+        <div class="empty-state hidden" id="emptyState">
+          <i class="fa fa-users-slash"></i>
+          <p>No leads found</p>
+          <button class="btn-primary" onclick="showView('add')">Add First Lead</button>
+        </div>
+      </div>
+      <div class="bulk-actions hidden" id="bulkActions">
+        <span id="bulkCount">0 selected</span>
+        <button onclick="bulkDelete()"><i class="fa fa-trash"></i> Delete Selected</button>
+        <button onclick="bulkStatus('contacted')"><i class="fa fa-phone"></i> Mark Contacted</button>
+        <button onclick="bulkStatus('converted')"><i class="fa fa-check"></i> Mark Converted</button>
+      </div>
+    </div>
+
+    <!-- ADD LEAD VIEW -->
+    <div class="view hidden" id="view-add">
+      <div class="form-card">
+        <div class="form-header">
+          <h2 id="formTitle">Add New Lead</h2>
+          <p id="formSubtitle">Fill in the lead information from the contact form</p>
+        </div>
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name <span class="req">*</span></label>
+            <input type="text" id="fName" placeholder="John Doe" />
+          </div>
+          <div class="form-group">
+            <label>Email Address <span class="req">*</span></label>
+            <input type="email" id="fEmail" placeholder="john@example.com" />
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" id="fPhone" placeholder="+1 (555) 000-0000" />
+          </div>
+          <div class="form-group">
+            <label>Company</label>
+            <input type="text" id="fCompany" placeholder="Acme Inc." />
+          </div>
+          <div class="form-group">
+            <label>Lead Source <span class="req">*</span></label>
+            <select id="fSource">
+              <option value="">Select source...</option>
+              <option value="Contact Form">Contact Form</option>
+              <option value="Website">Website</option>
+              <option value="LinkedIn">LinkedIn</option>
+              <option value="Referral">Referral</option>
+              <option value="Cold Email">Cold Email</option>
+              <option value="Social Media">Social Media</option>
+              <option value="Event">Event</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="fStatus">
+              <option value="new">New</option>
+              <option value="contacted">Contacted</option>
+              <option value="converted">Converted</option>
+            </select>
+          </div>
+          <div class="form-group full-col">
+            <label>Message / Inquiry</label>
+            <textarea id="fMessage" rows="3" placeholder="What did they enquire about..."></textarea>
+          </div>
+          <div class="form-group full-col">
+            <label>Initial Note</label>
+            <textarea id="fNote" rows="2" placeholder="Any internal notes..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Follow-up Date</label>
+            <input type="date" id="fFollowup" />
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="fPriority">
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-secondary" onclick="cancelForm()"><i class="fa fa-xmark"></i> Cancel</button>
+          <button class="btn-primary" onclick="saveLead()"><i class="fa fa-floppy-disk"></i> Save Lead</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOLLOW-UPS VIEW -->
+    <div class="view hidden" id="view-followups">
+      <div class="followups-header">
+        <h2>Upcoming Follow-ups</h2>
+        <p>Leads that need your attention</p>
+      </div>
+      <div id="followupsList"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- LEAD DETAIL MODAL -->
+<div class="modal-overlay hidden" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="leadModal">
+    <button class="modal-close" onclick="closeLeadModal()"><i class="fa fa-xmark"></i></button>
+    <div class="modal-header">
+      <div class="modal-avatar" id="modalAvatar"></div>
+      <div>
+        <h2 id="modalName"></h2>
+        <p id="modalEmail"></p>
+        <div class="modal-badges" id="modalBadges"></div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-info-grid" id="modalInfoGrid"></div>
+      <div class="notes-section">
+        <h3><i class="fa fa-note-sticky"></i> Notes & Follow-ups</h3>
+        <div id="notesList"></div>
+        <div class="add-note-box">
+          <textarea id="newNoteText" placeholder="Add a note or follow-up..."></textarea>
+          <div class="note-actions">
+            <input type="date" id="newNoteDate" title="Follow-up date"/>
+            <button onclick="addNote()"><i class="fa fa-plus"></i> Add Note</button>
+          </div>
+        </div>
+      </div>
+      <div class="status-changer">
+        <h3><i class="fa fa-sliders"></i> Update Status</h3>
+        <div class="status-btns" id="statusBtns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
